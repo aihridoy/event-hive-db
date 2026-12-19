@@ -1,10 +1,7 @@
--- EventHive · queries.sql
--- Database: PostgreSQL
--- Tables used: users, events, bookings
+-- EventHive queries
 
 -- Query 1
--- Booking history: every booking with the attendee's name and the event's title.
--- INNER JOIN across all three tables; cancelled bookings are included.
+-- all bookings, cancelled ones too
 SELECT
     b.id             AS booking_id,
     u.name           AS attendee_name,
@@ -19,9 +16,7 @@ INNER JOIN events AS e ON e.id = b.event_id
 ORDER BY b.id ASC;
 
 -- Query 2
--- Events that have never received a booking (no row at all in bookings).
--- NOT EXISTS drops an event if even one booking points to it,
--- whether that booking is confirmed or cancelled.
+-- events with no bookings at all (a cancelled booking still counts as history)
 SELECT
     e.id       AS event_id,
     e.title    AS title,
@@ -35,9 +30,7 @@ WHERE NOT EXISTS (
 ORDER BY e.id ASC;
 
 -- Query 3
--- Tech events with at least one free seat that start on or after
--- 1 February 2027 09:00 in Dhaka (fixed cutoff, the exact time is included).
--- Earliest start first; ties are broken by event ID.
+-- tech events with free seats, starting from 1 Feb 2027 09:00 Dhaka time
 SELECT
     e.id              AS event_id,
     e.title           AS title,
@@ -50,10 +43,7 @@ WHERE e.category = 'tech'
 ORDER BY e.date ASC, e.id ASC;
 
 -- Query 4
--- Ticket sales and revenue for events with more than two confirmed bookings.
--- WHERE removes cancelled bookings BEFORE grouping,
--- HAVING then keeps only the groups with more than two confirmed bookings.
--- Grouping by event ID keeps two events with the same title separate.
+-- only confirmed bookings count; group by id so same-title events stay separate
 SELECT
     e.id                  AS event_id,
     e.title               AS title,
