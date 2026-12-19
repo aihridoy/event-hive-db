@@ -91,3 +91,57 @@ The organizer relationship (`events.organizer_id`) is separate from attendance (
 [EventHive ERD on drawSQL](https://drawsql.app/teams/ashraful-islam-hridoy/diagrams/eventhive)
 
 The diagram shows every field with its data type, the primary and foreign keys, the unique, required, default and range rules, and each relationship labelled `1` and `N` at both ends.
+
+---
+
+## queries.sql Explanation
+
+All four queries are in [`queries.sql`](queries.sql), in order, and each one is labelled with a comment (`-- Query 1` to `-- Query 4`).
+
+---
+
+### Query 1: INNER JOIN
+Requirement:  
+Show every booking with the attendee's name, the event's ID and title, the ticket quantity, the original booking total and the status, ordered by booking ID.
+
+Explanation:  
+The bookings table is joined to users through `attendee_id` and to events through `event_id`, both with INNER JOIN.  
+Every booking has a valid user and a valid event because of the foreign keys, so no booking is lost by the join.  
+There is no status filter, so confirmed and cancelled bookings both appear, and `total_price` is the amount stored at booking time.  
+ORDER BY booking ID gives the required order.
+
+---
+
+### Query 2: NOT EXISTS
+Requirement:  
+Find events that have never received a booking.
+
+Explanation:  
+For each event, the inner SELECT looks for any row in bookings that points to it.  
+NOT EXISTS keeps the event only when that search finds nothing.  
+The inner query does not filter by status, so an event whose only bookings were cancelled still has booking history and is not listed (event 106 in the sample data).
+
+---
+
+### Query 3: WHERE, AND, ORDER BY
+Requirement:  
+List tech events that still have a free seat and start on or after 1 February 2027 at 09:00 in Dhaka.
+
+Explanation:  
+Three conditions are joined with AND: the category is `tech`, `available_seats` is above zero, and the start time is on or after the fixed cutoff `TIMESTAMPTZ '2027-02-01 09:00:00+06'`.  
+`>=` includes an event that starts exactly at the cutoff (event 103), and because both sides are time-zone aware, the comparison is correct whatever time zone the server uses.  
+A later tech event with no seats left (event 104) is filtered out.  
+The result is sorted by start time, then by event ID.
+
+---
+
+### Query 4: WHERE, GROUP BY, HAVING, COUNT, SUM
+Requirement:  
+For events with more than two confirmed bookings, show the number of confirmed bookings, tickets sold and revenue, highest revenue first.
+
+Explanation:  
+WHERE keeps only confirmed bookings before any grouping, so cancelled bookings never count towards bookings, tickets or revenue.  
+GROUP BY event ID puts each event's bookings together; grouping by ID (not title) keeps the two "SQL Bootcamp" events (101 and 104) separate.  
+COUNT gives the confirmed bookings, SUM of `tickets_booked` gives the tickets sold, and SUM of `total_price` gives the revenue, using the totals stored at booking time.  
+HAVING `COUNT(b.id) > 2` then drops groups with two or fewer confirmed bookings (event 102).  
+ORDER BY revenue DESC, then event ID ASC, puts 101 before 107 when both earn 3000.00.
