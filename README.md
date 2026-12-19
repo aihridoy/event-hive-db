@@ -145,3 +145,8 @@ GROUP BY event ID puts each event's bookings together; grouping by ID (not title
 COUNT gives the confirmed bookings, SUM of `tickets_booked` gives the tickets sold, and SUM of `total_price` gives the revenue, using the totals stored at booking time.  
 HAVING `COUNT(b.id) > 2` then drops groups with two or fewer confirmed bookings (event 102).  
 ORDER BY revenue DESC, then event ID ASC, puts 101 before 107 when both earn 3000.00.
+
+---
+
+## Conclusion
+EventHive shows how an event booking platform can be modelled with three related tables, where constraints keep seat counts, prices and booking history consistent. The four queries cover joins, existence checks, filtering and grouped reports, and all of them give the expected results on the sample data.
