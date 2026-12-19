@@ -14,14 +14,33 @@ The database answers practical questions for organizers, such as which events ha
 - Roles and booking statuses use `CHECK` constraints instead of ENUM types, so the allowed values are easy to read and change.
 - Money is stored as `NUMERIC(10,2)`, so prices and totals always keep exactly two decimal places.
 - Event start times use `TIMESTAMPTZ` (date and time with time zone), so a cutoff like `2027-02-01 09:00:00+06` (Dhaka) is compared correctly.
-- A booking stores its own `total_price` (tickets × ticket price at the time of booking). A later change to an event's price does not change older bookings.
-- Available seats always stay between zero and the event's capacity. A confirmed booking reduces them, a booking with too few seats is rejected, and a cancellation gives the seats back.
-- Cancelled bookings are never deleted. Their status changes to `cancelled`, so the booking history stays complete.
+- A booking stores its own `total_price` (tickets × ticket price at the time of booking). A later change to an event's price does not change older bookings, and the reports add up these stored totals.
+- A `CHECK` constraint keeps `available_seats` between zero and `total_seats` at all times.
+- Cancelling a booking means changing its status to `cancelled`, not deleting the row, so the booking history stays complete.
 - Foreign keys use `ON DELETE RESTRICT`: a user or event that is still referenced by bookings (or a user who still organizes events) cannot be deleted, so no booking ever points to a missing row.
 - The foreign key columns are indexed, because every report joins or searches through them.
-- Passwords are stored as hashes, never as plain text.
+- The `password` column holds a password hash. Hashing is done by the application before saving; the database stores the result.
 
 The full schema is in [`schema.sql`](schema.sql).
+
+---
+
+## Business Rules and Implementation Scope
+
+**Enforced by the schema (`schema.sql`):**
+- Primary keys, foreign keys, `UNIQUE` email and `NOT NULL` on every listed field.
+- Defaults: `role` = `attendee`, `status` = `confirmed`, `created_at` / `updated_at` = `now()`.
+- Valid values and ranges: `role` and `status` values, `total_seats > 0`, `0 ≤ available_seats ≤ total_seats`, `price ≥ 0`, `tickets_booked ≥ 1`, `total_price ≥ 0`.
+- `updated_at` is refreshed automatically by a trigger whenever a row changes.
+
+**Documented in the ERD and handled by the booking process (not automated in `schema.sql`):**
+- A new event starts with `available_seats` equal to `total_seats`.
+- Only users with the `organizer` role organize events, and an organizer cannot book their own event.
+- A confirmed booking reduces the event's available seats; a booking is rejected if there are too few seats.
+- Cancelling a booking restores its seats and keeps the booking row.
+- `total_price` is calculated as tickets × the event's price at the moment of booking.
+
+These rules involve more than one table or depend on the order of operations, so they belong in the booking transaction rather than in single-column constraints. They are not written as triggers here on purpose: the provided sample data already has its seat counts reduced and its historical totals filled in, so triggers that recalculate them would change that data while it is being loaded. The four reports read the stored seat counts, statuses and booking totals, which matches the sample dataset.
 
 ---
 
@@ -34,7 +53,7 @@ Attributes:
 - id (Primary Key, auto-generated)
 - name (required)
 - email (Unique, required)
-- password (required, hashed)
+- password (required, stores a password hash)
 - role (attendee or organizer, default attendee)
 - created_at, updated_at
 
@@ -149,4 +168,4 @@ ORDER BY revenue DESC, then event ID ASC, puts 101 before 107 when both earn 300
 ---
 
 ## Conclusion
-EventHive shows how an event booking platform can be modelled with three related tables, where constraints keep seat counts, prices and booking history consistent. The four queries cover joins, existence checks, filtering and grouped reports, and all of them give the expected results on the sample data.
+EventHive shows how an event booking platform can be modelled with three related tables, where keys and constraints keep the stored data valid and the ERD documents the booking rules that sit on top of it. The four queries cover joins, existence checks, filtering and grouped reports, and all of them give the expected results on the sample data.
