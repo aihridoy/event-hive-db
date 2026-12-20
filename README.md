@@ -167,5 +167,16 @@ ORDER BY revenue DESC, then event ID ASC, puts 101 before 107 when both earn 300
 
 ---
 
+## Viva Video
+[EventHive viva answers (Google Drive folder)](https://drive.google.com/drive/folders/1sHQjyEMR825goMpKQKN1vg7eV7i-PKaS?usp=sharing)
+
+The folder contains four videos, one per question:
+1. Primary keys
+2. Foreign keys
+3. WHERE vs HAVING
+4. INNER JOIN vs LEFT JOIN
+
+---
+
 ## Conclusion
 EventHive shows how an event booking platform can be modelled with three related tables, where keys and constraints keep the stored data valid and the ERD documents the booking rules that sit on top of it. The four queries cover joins, existence checks, filtering and grouped reports, and all of them give the expected results on the sample data.
